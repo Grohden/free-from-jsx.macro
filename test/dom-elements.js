@@ -35,7 +35,7 @@ describe("DOM elements", function() {
       output: `
         export const Component = () => (
           <section>
-            <span key={0}>Hi</span>
+            <span>Hi</span>
           </section>
         );`,
     });

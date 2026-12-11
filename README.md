@@ -53,7 +53,7 @@ Then enable the macros plugin:
 | `myCall()` (lowercase, not a known tag)     | left untouched as a function call                        |
 | `Foo({ a: 1 })`                             | `<Foo a={1} />`                                          |
 | `Foo({ a: 1 }, Child())`                    | `<Foo a={1}><Child /></Foo>`                             |
-| `Foo({ children: [A(), B()] })`             | `<Foo><A key={0} /><B key={1} /></Foo>`                  |
+| `Foo({ children: [A(), B()] })`             | `<Foo><A /><B /></Foo>`                                  |
 | `Foo({ ...props, "data-testid": "x" })`     | `<Foo {...props} data-testid="x" />`                     |
 | `Foo({ children: "Hello" })`                | `<Foo>Hello</Foo>`                                       |
 | `Foo({ children: value })`                  | `<Foo>{value}</Foo>`                                     |
@@ -79,15 +79,16 @@ ffj(Wrapper({ content: myCall({ value: 1 }) }));
 
 ### Children and keys
 
-Strings become text nodes; arrays become sibling children. Elements rendered from an array get an automatic
-`key={index}` unless they already declare a `key`:
+Strings become text nodes; arrays become sibling JSX children:
 
 ```js
 ffj(List({ children: [Item({ key: "a" }), Item()] }));
-// -> <List><Item key="a" /><Item key={1} /></List>
+// -> <List><Item key="a" /><Item /></List>
 ```
 
-Dynamic arrays passed through a variable keep their runtime identity, so static keys cannot be injected:
+Because `children` is emitted as real JSX children rather than as a `children` prop, React treats them as a static
+list and does not require keys for them. Dynamic arrays passed through a variable keep their runtime identity, so
+React still needs keys on those elements — provide them yourself:
 
 ```js
 ffj(List({ children: items })); // -> <List>{items}</List>

@@ -34,13 +34,11 @@ describe("Function call transforms", function() {
           return (
             <MyWrapper>
               <Foo
-                key={0}
                 bazz={bazz({
                   myComponent: anotherCall(),
                 })}
               />
               <Foo
-                key={1}
                 bazz={bazz({
                   myComponent: <MyComponent />,
                 })}

@@ -304,9 +304,8 @@ module.exports = ({ references, babel, config }) => {
     );
   }
 
-  // Normalizes a children value into a flat list of `{ node, fromArray }`.
-  // `fromArray` is used to decide whether an element needs an automatic key.
-  function toChildren(node, fromArray) {
+  // Normalizes a children value into a flat list of child nodes.
+  function toChildren(node) {
     if (t.isNullLiteral(node) || t.isJSXEmptyExpression(node)) {
       return [];
     }
@@ -321,11 +320,11 @@ module.exports = ({ references, babel, config }) => {
           throw new MacroError("Spread elements are not supported in children arrays");
         }
 
-        return toChildren(element, true);
+        return toChildren(element);
       });
     }
 
-    return [{ node, fromArray }];
+    return [node];
   }
 
   function splitProps(propsNode) {
@@ -340,7 +339,7 @@ module.exports = ({ references, babel, config }) => {
         }
 
         sawChildrenProp = true;
-        children.push(...toChildren(prop.value, false));
+        children.push(...toChildren(prop.value));
         continue;
       }
 
@@ -354,40 +353,17 @@ module.exports = ({ references, babel, config }) => {
     return value.length > 0 && value === value.trim() && !UNSAFE_JSX_TEXT.test(value);
   }
 
-  const hasKey = (element) =>
-    element.openingElement.attributes.some(
-      (attribute) =>
-        t.isJSXAttribute(attribute)
-        && t.isJSXIdentifier(attribute.name)
-        && attribute.name.name === "key",
-    );
-
-  // React requires keys for elements rendered from an array. We cannot know
-  // the runtime identity, so fall back to the index unless the user provided
-  // an explicit `key`.
-  function withKey(element, index) {
-    if (!hasKey(element)) {
-      element.openingElement.attributes.unshift(
-        JSXAttribute(JSXIdentifier("key"), JSXExpressionContainer(t.numericLiteral(index))),
-      );
-    }
-
-    return element;
-  }
-
-  function makeChild({ node, fromArray }, index) {
+  function makeChild(node) {
     if (t.isStringLiteral(node) && isSafeJSXText(node.value)) {
       return JSXText(node.value);
     }
 
     if (t.isCallExpression(node) && makeElementName(node.callee) !== null) {
-      const element = buildElement(node);
-
-      return fromArray ? withKey(element, index) : element;
+      return buildElement(node);
     }
 
     if (t.isJSXElement(node)) {
-      return fromArray ? withKey(node, index) : node;
+      return node;
     }
 
     return JSXExpressionContainer(node);
@@ -399,7 +375,7 @@ module.exports = ({ references, babel, config }) => {
     const positional = propsNode ? args.slice(1) : args;
 
     if (!propsNode) {
-      return { props: [], children: positional.flatMap((arg) => toChildren(arg, false)) };
+      return { props: [], children: positional.flatMap(toChildren) };
     }
 
     const { props, children, hasChildrenProp } = splitProps(propsNode);
@@ -414,7 +390,7 @@ module.exports = ({ references, babel, config }) => {
       props,
       children: hasChildrenProp
         ? children
-        : positional.flatMap((arg) => toChildren(arg, false)),
+        : positional.flatMap(toChildren),
     };
   }
 

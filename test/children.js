@@ -19,7 +19,7 @@ describe("Children", function() {
     assert.equal(actual, expected);
   });
 
-  it("turns a children array into multiple children with automatic keys", async () => {
+  it("turns a children array into multiple children", async () => {
     const { actual, expected } = await transform({
       plugin,
       filename: __filename,
@@ -33,8 +33,8 @@ describe("Children", function() {
       output: `
         export const Component = () => (
           <Wrapper>
-            <Foo key={0} />
-            <Bar key={1} />
+            <Foo />
+            <Bar />
           </Wrapper>
         );`,
     });
@@ -42,7 +42,7 @@ describe("Children", function() {
     assert.equal(actual, expected);
   });
 
-  it("keeps an explicit key and only fills in the missing ones", async () => {
+  it("keeps explicit keys", async () => {
     const { actual, expected } = await transform({
       plugin,
       filename: __filename,
@@ -57,7 +57,7 @@ describe("Children", function() {
         export const Component = () => (
           <Wrapper>
             <Foo key="a" />
-            <Bar key={1} />
+            <Bar />
           </Wrapper>
         );`,
     });
@@ -65,7 +65,7 @@ describe("Children", function() {
     assert.equal(actual, expected);
   });
 
-  it("does not add a key to a single child", async () => {
+  it("emits a single child element", async () => {
     const { actual, expected } = await transform({
       plugin,
       filename: __filename,
@@ -131,9 +131,9 @@ describe("Children", function() {
       output: `
         export const Component = () => (
           <Wrapper>
-            <Foo key={0} />
-            <Bar key={1} />
-            <Baz key={2} />
+            <Foo />
+            <Bar />
+            <Baz />
           </Wrapper>
         );`,
     });
