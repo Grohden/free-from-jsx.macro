@@ -1,27 +1,37 @@
 {
   "name": "free-from-jsx.macro",
   "version": "0.0.1",
-  "description": "",
+  "description": "A Babel macro that lets you write React components without JSX, using Flutter-like function calls.",
   "main": "index.macro.js",
   "types": "index.d.ts",
-  "repository": "https://github.com/Grohden/babel-plugin-resolve-barrel-files",
+  "files": [
+    "index.macro.js",
+    "index.d.ts",
+    "src"
+  ],
+  "repository": "https://github.com/Grohden/free-from-jsx.macro",
   "author": "gabriel.rohden <gabriel_rohden@outlook.com>",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "test": "mocha --require @babel/register",
-    "fmt": "dprint fmt"
+    "test": "mocha",
+    "fmt": "dprint fmt",
+    "fmt:check": "dprint check"
+  },
+  "peerDependencies": {
+    "@babel/core": "^7.16.0 || ^8.0.0"
   },
   "dependencies": {
-    "@babel/types": "^7.16.0",
-    "@babel/core": "^7.16.0",
-    "@babel/register": "^7.16.0",
     "babel-plugin-macros": "^3.1.0"
   },
   "devDependencies": {
-    "chai": "^4.3.4",
-    "dprint": "^0.19.1",
+    "@babel/core": "^8.1.5",
+    "chai": "^4.5.0",
+    "dprint": "^0.66.3",
     "min-indent": "^1.0.1",
-    "mocha": "^9.1.3",
-    "prettier": "^2.5.1"
+    "mocha": "^12.0.3",
+    "prettier": "^3.10.2"
   }
 }
