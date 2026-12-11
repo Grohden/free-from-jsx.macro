@@ -151,13 +151,19 @@ Invalid input raises a `MacroError` with the offending location:
 
 ## Development
 
+Tool versions are pinned with [mise](https://mise.jdx.dev):
+
 ```sh
-npm test        # mocha
-npm run fmt     # dprint
-npm run fmt:check
+mise install        # installs the Node version in mise.toml / mise.lock
+mise run deps       # npm ci
+mise run test       # mocha
+mise run fmt        # dprint fmt
+mise run fmt-check  # dprint check
+mise run ci         # fmt-check + tests
 ```
 
-Node 22.12+ is required (Babel 8 is ESM-only).
+`mise.toml` requests the Node 24 LTS line and `mise.lock` pins the exact patch, so local runs and CI match.
+Babel 8 is ESM-only, so Node 22.12+ is required; the project is developed and tested on Node 24 LTS.
 
 ## Motivations
 

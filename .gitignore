@@ -4,3 +4,7 @@ node_modules
 *.iml
 
 yarn-error.log
+
+# mise local overrides (project pins live in mise.toml / mise.lock)
+mise.local.toml
+.mise.local.toml
