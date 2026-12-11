@@ -3,8 +3,8 @@ const plugin = require("babel-plugin-macros");
 const { assert } = require("chai");
 
 describe("Simple transforms", function() {
-  it("transforms code preserving primitives", () => {
-    const { actual, expected } = transform({
+  it("transforms code preserving primitives", async () => {
+    const { actual, expected } = await transform({
       plugin,
       filename: __filename,
       // language=JavaScript
@@ -30,8 +30,8 @@ describe("Simple transforms", function() {
     assert.equal(actual, expected);
   });
 
-  it("should transform nested component argument", () => {
-    const { actual, expected } = transform({
+  it("should transform nested component argument", async () => {
+    const { actual, expected } = await transform({
       plugin,
       filename: __filename,
       // language=JavaScript
@@ -54,8 +54,8 @@ describe("Simple transforms", function() {
     assert.equal(actual, expected);
   });
 
-  it("should transform list of components", () => {
-    const { actual, expected } = transform({
+  it("should transform list of components", async () => {
+    const { actual, expected } = await transform({
       plugin,
       filename: __filename,
       // language=JavaScript

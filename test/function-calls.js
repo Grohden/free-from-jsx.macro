@@ -3,8 +3,8 @@ const { assert } = require("chai");
 const transform = require("./utils/babel-transform");
 
 describe("Function call transforms", function() {
-  it("only transforms component calls", () => {
-    const { actual, expected } = transform({
+  it("only transforms component calls", async () => {
+    const { actual, expected } = await transform({
       plugin,
       filename: __filename,
       // language=JavaScript
@@ -32,20 +32,18 @@ describe("Function call transforms", function() {
       output: `
         export const Component = () => {
           return (
-            <MyWrapper
-              children={[
-                <Foo
-                  bazz={bazz({
-                    myComponent: anotherCall(),
-                  })}
-                />,
-                <Foo
-                  bazz={bazz({
-                    myComponent: <MyComponent />,
-                  })}
-                />,
-              ]}
-            />
+            <MyWrapper>
+              <Foo
+                bazz={bazz({
+                  myComponent: anotherCall(),
+                })}
+              />
+              <Foo
+                bazz={bazz({
+                  myComponent: <MyComponent />,
+                })}
+              />
+            </MyWrapper>
           );
         };`,
     });

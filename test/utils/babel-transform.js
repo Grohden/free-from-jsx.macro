@@ -6,15 +6,16 @@ const prettierFormatter = require("./prettier");
 const fixEOL = (str) => str.replace(/\r?\n/g, os.EOL).trim();
 
 // Based on babel-plugin-tester
-module.exports = ({
+module.exports = async ({
   plugin,
+  pluginOptions,
   filename,
   code: inputCode,
   output: expectedOutput,
 }) => {
   const effectiveCode = stripIndent(inputCode).trim();
-  const actualOutput = babel.transform(stripIndent(effectiveCode).trim(), {
-    plugins: [plugin],
+  const actualOutput = babel.transformSync(stripIndent(effectiveCode).trim(), {
+    plugins: [pluginOptions ? [plugin, pluginOptions] : plugin],
     filename,
     parserOpts: {},
     generatorOpts: {},
@@ -23,7 +24,7 @@ module.exports = ({
   }).code;
 
   return {
-    actual: fixEOL(prettierFormatter(actualOutput)),
+    actual: fixEOL(await prettierFormatter(actualOutput)),
     expected: fixEOL(stripIndent(expectedOutput)),
   };
 };

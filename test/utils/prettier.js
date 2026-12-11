@@ -1,25 +1,25 @@
 const path = require("path");
 const prettier = require("prettier");
 
-// Based on babel-plugin-tester
-const configByDir = {};
-function getConfig(dir) {
-  if (!configByDir.hasOwnProperty(dir)) {
-    configByDir[dir] = prettier.resolveConfig.sync(dir);
+const configByDir = new Map();
+
+async function getConfig(dir) {
+  if (!configByDir.has(dir)) {
+    configByDir.set(dir, await prettier.resolveConfig(dir));
   }
-  return configByDir[dir];
+  return configByDir.get(dir);
 }
 
-module.exports = (
+module.exports = async (
   code,
   {
     cwd = process.cwd(),
     filename = path.join(cwd, "macro-test.js"),
-    config = getConfig(cwd),
+    config,
   } = {},
 ) => {
   return prettier.format(code, {
     filepath: filename,
-    ...config,
+    ...(config ?? (await getConfig(cwd))),
   });
 };

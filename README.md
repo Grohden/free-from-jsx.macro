@@ -1,139 +1,186 @@
 # free-from-jsx.macro
 
-A [babel macro](https://github.com/kentcdodds/babel-plugin-macros) that transforms flutter render like syntax to jsx,
-allowing you to write react components almost without JSX:
+A [babel macro](https://github.com/kentcdodds/babel-plugin-macros) that transforms Flutter-like function calls
+into JSX, letting you compose React trees without writing JSX by hand.
 
-> Note: this is a proof of concept, and is not meant to be used in production. For that reason I'm
-> not currently planing into publishing this in npm.
+> Early but usable: pre-1.0, and tested against Babel 7.16+ and Babel 8.x.
 
-## What it does?
+## What it does
 
 Transforms this:
 
 ```js
-import ffj from 'free-from-jsx.macro'
+import ffj from "free-from-jsx.macro";
 
-const MyComponent = () => ffj(
-  View({
-    children: [
-      Text({ children: ['Hello World'] }),
-    ],
-  })
-);
+const MyComponent = () =>
+  ffj(
+    View({
+      children: [Text({ children: ["Hello World"] })],
+    }),
+  );
 ```
 
 Into this:
 
 ```jsx
 const MyComponent = () => (
-  <View
-    children={[
-      <Text>Hello World</Text>
-    ]}
-  />
+  <View>
+    <Text>Hello World</Text>
+  </View>
 );
 ```
 
-# Plans
+## Install
 
-* We could consider compiling directly to createReactElement calls:
+```sh
+npm install --save-dev babel-plugin-macros free-from-jsx.macro
+```
 
-All tooling may be better working with JSX... for example, preserving JSX allows
-plugin-transform-react-constant-elements to keep working properly
+Then enable the macros plugin:
 
-* Implement a way to transform DOM elements:
+```json
+{
+  "plugins": ["babel-plugin-macros"]
+}
+```
 
-Currently, the plugin treats all the lowercase started CallExpressions as only function calls, and therefore things
-like `div()` `span()` etc. are not transformed.
+## How calls are interpreted
 
-# Current problems
+| You write                                   | You get                                                  |
+| ------------------------------------------- | -------------------------------------------------------- |
+| `Foo()`, `UI.Button()`                      | `<Foo />`, `<UI.Button />`                               |
+| `div()`, `span()`, `svg()`, `path()`        | intrinsic elements `<div />`, `<span />`, …              |
+| `myCall()` (lowercase, not a known tag)     | left untouched as a function call                        |
+| `Foo({ a: 1 })`                             | `<Foo a={1} />`                                          |
+| `Foo({ a: 1 }, Child())`                    | `<Foo a={1}><Child /></Foo>`                             |
+| `Foo({ children: [A(), B()] })`             | `<Foo><A /><B /></Foo>`                                  |
+| `Foo({ ...props, "data-testid": "x" })`     | `<Foo {...props} data-testid="x" />`                     |
+| `Foo({ children: "Hello" })`                | `<Foo>Hello</Foo>`                                       |
+| `Foo({ children: value })`                  | `<Foo>{value}</Foo>`                                     |
+
+The first argument, when it is an object literal, is the props object. Any remaining arguments become children.
+A `children` entry inside the props object is hoisted into real JSX children.
 
 ### DOM elements
 
-Like said above, DOM elements seems to be treated differently in JSX, so currently it's not possible to use them (unless
-you rename them with PascalCase)... its ambiguous whether they are functions or components:
+Lowercase calls whose name is a known HTML or SVG tag become intrinsic elements; everything else starting with a
+lowercase letter stays a normal function call:
 
 ```js
-MyComponent({
-  children: [
-    // In the future we will assume some reserved keywords 
-    // to be DOM elements and threat them differently
-    div({ children: ["Hello World"] }),
+ffj(div({ id: "app", children: [span({ children: "Hi" })] }));
+// -> <div id="app"><span>Hi</span></div>
 
-    // Not started with upper case letter, we assume it as a function call
-    myCall({ children: ["Hello World"] }),
-
-    // Started with upper case letter, we assume it as a component
-    MyOtherComp()
-  ]
-})
+ffj(Wrapper({ content: myCall({ value: 1 }) }));
+// -> <Wrapper content={myCall({ value: 1 })} />
 ```
 
-### Class components and ts
+> Because SVG tags such as `text`, `path` and `filter` are in the list, a function of yours with one of those names
+> would be treated as an element. Rename it or use the `intrinsicElements` config below.
 
-Typescript will not be happy with "calling a class", so if a component is declared as class for TS, it will not type
-check, unfortunately.
+### Children and keys
 
-You can hack ts though:
+Strings become text nodes; arrays become sibling JSX children:
+
+```js
+ffj(List({ children: [Item({ key: "a" }), Item()] }));
+// -> <List><Item key="a" /><Item /></List>
+```
+
+Because `children` is emitted as real JSX children rather than as a `children` prop, React treats them as a static
+list and does not require keys for them. Dynamic arrays passed through a variable keep their runtime identity, so
+React still needs keys on those elements — provide them yourself:
+
+```js
+ffj(List({ children: items })); // -> <List>{items}</List>
+```
+
+### Attributes
+
+Object keys must be identifiers or string literals (`data-testid`, `aria-label`, …). Computed keys are not
+representable in JSX and raise a clear error — use a spread instead. Spread props are supported.
+
+## Configuration
+
+The macro reads an optional config under the `ffj` key. The most useful option is replacing the built-in intrinsic
+element list:
+
+```json
+{
+  "ffj": {
+    "intrinsicElements": ["div", "span", "my-custom-tag"]
+  }
+}
+```
+
+Put it in `.babel-plugin-macrosrc.json` (or any file `babel-plugin-macros` reads). Passing a list replaces the
+default set entirely, so include every tag you use.
+
+## TypeScript
+
+TS is unhappy with "calling" a class component. You can make a component callable at the type level:
+
 ```ts
 import React from "react";
-import { View as RNView } from 'react-native';
+import { View as RNView } from "react-native";
 
+type CallableComponent<T extends keyof React.JSX.IntrinsicElements | React.JSXElementConstructor<any>> = (
+  props: React.ComponentProps<T>,
+) => React.ReactElement | null;
 
-type HackCtoFC<T extends keyof JSX.IntrinsicElements | React.JSXElementConstructor<any>> =
-  React.FC<React.ComponentProps<T>>
-
-// usage of this is typed and accepted
-const View = RNView as unknown as HackCtoFC<typeof RNView>;
+const View = RNView as unknown as CallableComponent<typeof RNView>;
 ```
 
-> Note: This is too hacky in my opinion. Not sure if I would recommend this approach.
+> This is still a workaround; the macro erases the call, but the type checker does not know that.
 
-### Keys
+## Errors
 
-I don't know why, but using children as prop instead of implicit makes react complain about requiring keys.
+Invalid input raises a `MacroError` with the offending location:
 
-```js
-<Component
-  children={[
-    // react complains about elements not having keys...
-    <div>Hello World</div>,
-    <div>Hello World</div>,
-  ]}
-/>
+- more than one macro argument
+- a macro argument that is not a component call
+- using the macro without calling it
+- named imports (only the default import is supported)
+- computed or invalid attribute names
+- spreads inside children arrays
+- children passed both as a prop and positionally
+
+## Roadmap
+
+- Fragments
+- Optional codegen to `createElement` calls instead of JSX
+- Better first-class TypeScript types
+
+## Development
+
+Tool versions are pinned with [mise](https://mise.jdx.dev):
+
+```sh
+mise install        # installs the Node version in mise.toml / mise.lock
+mise run deps       # npm ci
+mise run test       # mocha
+mise run fmt        # dprint fmt
+mise run fmt-check  # dprint check
+mise run ci         # fmt-check + tests
 ```
 
-# Motivations
+`mise.toml` requests the Node 24 LTS line and `mise.lock` pins the exact patch, so local runs and CI match.
+Babel 8 is ESM-only, so Node 22.12+ is required; the project is developed and tested on Node 24 LTS.
 
-I personally don't like JSX (XML stuff in general), and having worked with flutter previously I miss how good is to
-compose components in it, while we can do the same composition with JSX, it's just unreadable to have nested trees of
-components with JSX that uses child slots other than `children`:
+## Motivations
+
+I personally don't like JSX (XML stuff in general), and having worked with Flutter previously I miss how good it is
+to compose components in it. While we can do the same composition with JSX, it is just unreadable to have nested
+trees of components with JSX that use child slots other than `children`:
 
 ```jsx
 const MyComponent = () => {
   return (
     <Foo
-      title={
-        <Wrap
-          text={<ContextText>Hello World</ContextText>}
-        />
-      }
+      title={<Wrap text={<ContextText>Hello World</ContextText>} />}
       content={[
         <SectionStyleProvider style={styles.section}>
-          <RedBox
-            topContent={
-              <Wrap
-                text={<ContextText>Hello World</ContextText>}
-              />
-            }
-          />
-          <BlueBox
-            bottomContent={
-              <Wrap
-                text={<ContextText>Hello World</ContextText>}
-              />
-            }
-          />
+          <RedBox topContent={<Wrap text={<ContextText>Hello World</ContextText>} />} />
+          <BlueBox bottomContent={<Wrap text={<ContextText>Hello World</ContextText>} />} />
         </SectionStyleProvider>,
       ]}
     />
@@ -141,8 +188,9 @@ const MyComponent = () => {
 };
 ```
 
-# Some references and maybe inspirations:
+With this macro the same tree keeps a flat, call-based shape.
 
-* https://www.npmjs.com/package/@ts-delight/fluent-react.macro
-* https://github.com/davidyu85/Tersus-JSX/blob/master/src/tersus-jsx.macro.js
+## References and inspirations
 
+- https://www.npmjs.com/package/@ts-delight/fluent-react.macro
+- https://github.com/davidyu85/Tersus-JSX/blob/master/src/tersus-jsx.macro.js

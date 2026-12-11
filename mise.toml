@@ -1,0 +1,22 @@
+[tools]
+node = "24"
+
+[tasks.deps]
+description = "Install npm dependencies from the lockfile"
+run = "npm ci"
+
+[tasks.test]
+description = "Run the test suite"
+run = "npm test"
+
+[tasks.fmt]
+description = "Format sources with dprint"
+run = "npm run fmt"
+
+[tasks.fmt-check]
+description = "Check formatting without writing"
+run = "npm run fmt:check"
+
+[tasks.ci]
+description = "Check formatting and run the tests"
+depends = ["fmt-check", "test"]
